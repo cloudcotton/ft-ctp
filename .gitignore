@@ -1,0 +1,10 @@
+venv/
+logs/
+.claude/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+all_code.txt
+ft_ctp_all_code.txt

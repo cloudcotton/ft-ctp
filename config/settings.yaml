@@ -1,0 +1,97 @@
+# 期货程序化交易系统配置文件
+
+ctp:
+  # 穿透式认证参数 (向券商申请)
+  broker_id: "9090"
+  user_id: ""
+  password: ""
+  app_id: ""
+  auth_code: ""
+
+  # CTP 前置地址 (SimNow 仿真地址)
+  md_front: "tcp://101.230.104.170:41215"
+  td_front: "tcp://101.230.104.170:41207"
+
+  # 流文件存放目录
+  flow_path: "./flow/"
+
+schedule:
+  # 白盘
+  day_login: "08:50"
+  day_logout: "15:03"
+  # 夜盘
+  night_login: "20:50"
+  night_logout: "02:40"
+
+contract_defaults:
+  # 以下三个参数所有品种共用, 如需特殊配置请在此修改
+  ema_periods: [20, 40, 60]   # EMA周期
+  price_offset: 2              # 报单价格偏移(最小变动价位数)
+  resend_timeout: 5            # 撤单重发超时(秒)
+
+contracts:
+  # 最多 10 个合约, period 每品种独立设置
+  - instrument_id: "rb2510"
+    exchange_id: "SHFE"
+    period: 5          # K线周期(分钟), 每品种独立
+    max_orders_per_day: 500
+    max_cancels_per_day: 400
+    order_alert_ratio: 0.8  # 报单预警比例
+    # 夜盘分类: 0=无夜盘, 1=23:00(DCE/CZCE/SHFE非金属/INE部分), 3=01:00(SHFE有色+INE国际铜), 4=02:30(SHFE贵金属+INE原油)
+    # rb2510 = SHFE螺纹钢, 有夜盘收 23:00
+    market_type: 1
+    # 止损策略: none(仅均线平仓) / fixed(固定点数) / kline_extreme(K线极值) / dual_kline(双K线追踪)
+    stop_loss_mode: "kline_extreme"
+    # 每次最大开仓手数
+    open_volume: 1
+    # 日终清仓开关(每品种独立), 触发秒数见 risk.end_of_day_seconds_before_close
+    end_of_day_close:
+      enabled: false
+
+strategy:
+  # 策略一: 三均线趋势
+  ema_trend:
+    enabled: true
+    double_confirm: false   # true=双K线确认, false=单K线确认
+    auto_open: true
+
+  # 策略二: 固定点数止损止盈
+  fixed_sl_tp:
+    enabled: false
+    stop_loss_ticks: 0    # 止损点数(最小变动价位倍数), 0=关闭
+    take_profit_ticks: 0  # 止盈点数, 0=关闭
+
+  # 策略三: K线极值止损
+  kline_extreme:
+    enabled: false
+
+  # 策略四: 双K线极值追踪
+  dual_kline:
+    enabled: false
+
+  # 策略五: 抄底摸顶
+  breakout:
+    enabled: false
+    target_price: 0.0  # 目标价, 0=关闭
+
+risk:
+  # 账户级权益止损止盈
+  equity_sl_ratio: -0.05   # 日亏损超过前日权益5%时全平
+  equity_tp_ratio: 0.10    # 日盈利超过前日权益10%时全平
+
+  # 日终清仓: 收盘前N秒触发(全局统一), 各品种是否启用见 contracts[*].end_of_day_close.enabled
+  end_of_day_seconds_before_close: 60
+
+  # 防重单时间窗口(秒)
+  duplicate_order_window: 1.0
+  # 单笔开仓最大手数（防乌龙指，平仓单不受限）
+  max_volume_per_order: 20
+
+logging:
+  log_dir: "./logs"
+  level: "INFO"
+
+server:
+  host: "0.0.0.0"
+  port: 8080
+  mode: "simulation"   # simulation | production
